@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 
 // The entry: one line, 157 characters. Three cheap ingredients — spaghetti,
 // Pecorino Romano, black pepper — and the one trick that makes it taste
@@ -20,7 +20,11 @@ if (LINE.includes("\n")) {
 }
 
 mkdirSync("/output", { recursive: true });
-writeFileSync(OUT, LINE, "utf8");
+// Write to a temp file first, then rename into place, so a crash mid-write
+// can never leave a half-written entry.txt behind for the grader to read.
+const TMP = "/output/.entry.txt.tmp";
+writeFileSync(TMP, LINE, "utf8");
+renameSync(TMP, OUT);
 
 // Read back and refuse to finish unless the bytes on disk are exactly the
 // validated line — a truncated or altered write must fail loudly, not ship.
